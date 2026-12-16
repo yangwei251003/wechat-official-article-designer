@@ -70,3 +70,9 @@ python scripts/run_evals.py evals/scenarios.json
 [四份完整历史程序与合成运行方法](legacy-sample-tools/README.md) · [真实合成输出预览](https://yangwei251003.github.io/wechat-official-article-designer/legacy-sample-tools/)
 
 保全27个函数及原控制结构；真实几何图像验证接触表、指纹、模糊度、裁切、片段与交付索引。不带私人照片、文章、课程表，也没有提交或发布公众号内容。宿主表格SDK示例单独默认阻断，没有将它误称为独立通用工具。
+
+### 查看端到端示例
+
+打开 [UTF-8 正文预览](examples/end-to-end/package/preview.html) 检查中文和排版。
+需要嵌入或粘贴正文时仅使用同目录 `article-fragment.html` 中的片段，不要粘贴预览外壳。
+图片统计仅检查正文 `img` 的地址，不能代替微信内的最终预览。

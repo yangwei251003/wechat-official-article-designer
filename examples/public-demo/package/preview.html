@@ -65,7 +65,7 @@
         </div>
         <button class="copy" id="copy-button" type="button">复制富文本到公众号</button>
       </div>
-      <div class="warning" id="asset-warning">图片均为微信CDN地址，可直接复制。</div>
+      <div class="warning" id="asset-warning">正文未检测到图片（0 张）。仅检查正文 img 标签。</div>
       <p class="status" id="copy-status" aria-live="polite"></p>
     </aside>
     <section class="stage" aria-label="文章预览">
@@ -94,10 +94,16 @@
     const widthButtons = [...document.querySelectorAll('[data-width]')];
     const modeButtons = [...document.querySelectorAll('[data-mode]')];
 
-    const riskyImages = [...content.querySelectorAll('img')].filter((img) => {
+    const images = [...content.querySelectorAll('img')];
+    const riskyImages = images.filter((img) => {
       const src = img.getAttribute('src') || '';
       return !/^https:\/\/(mmbiz\.qpic\.cn|mmbiz\.qlogo\.cn)\//i.test(src);
     });
+    warning.textContent = images.length
+      ? `正文共 ${images.length} 张图片，识别到微信 CDN 地址 ${images.length-riskyImages.length} 张。`
+        + (riskyImages.length ? `需转存 ${riskyImages.length} 张。` : '')
+        + '仅检查 img 地址，发布前仍需在微信预览核实。'
+      : '正文未检测到图片（0 张）。仅检查正文 img 标签。';
     warning.dataset.safe = riskyImages.length === 0 ? 'true' : 'false';
 
     widthButtons.forEach((button) => button.addEventListener('click', () => {
@@ -130,7 +136,7 @@
           if (!document.execCommand('copy')) throw new Error('浏览器拒绝复制');
           selection.removeAllRanges();
         }
-        status.textContent = riskyImages.length ? `正文已复制；${riskyImages.length} 张图片仍需确认微信转存。` : '正文和微信图片已复制。';
+        status.textContent = riskyImages.length ? `正文已复制；${riskyImages.length} 张图片仍需确认微信转存。` : images.length ? '已复制正文及图片地址，请在微信预览确认。' : '已复制纯文字正文（0 张图片）。';
       } catch (error) {
         status.textContent = `自动复制失败：${error.message}。请手动全选右侧文章复制。`;
       }

@@ -7,12 +7,11 @@ from pathlib import Path
 from typing import Any
 
 from article_schema import scaffold_from_source
+from render_preview import render_preview
 from common import (
-    SKILL_DIR,
     extract_title,
     markdown_blocks,
     now_iso,
-    parse_fragment,
     read_text,
     slugify,
     write_json,
@@ -110,10 +109,6 @@ def main() -> int:
     fragment = read_text(args.fragment) if args.fragment else baseline_fragment(blocks, theme)
     write_text(output / "article-fragment.html", fragment)
 
-    parsed = parse_fragment(fragment)
-    risky = [src for src in parsed.images if not src.lower().startswith("https://mmbiz.qpic.cn/") and not src.lower().startswith("https://mmbiz.qlogo.cn/")]
-    warning = "图片均为微信CDN地址，可直接复制。" if not risky else f"检测到 {len(risky)} 张本地或非微信CDN图片；复制后必须确认微信已完成转存，正式发布建议使用草稿API。"
-
     common_prompt = f"为《{title}》创作{theme['concept']}视觉，{theme['track']}编辑设计，使用{'、'.join(theme['palette'])}，画面不要生成文字，保留标题安全区，原创且不模仿具体艺术家"
     brief_assets = [
         {"id": "cover-main", "role": "cover", "canvas": {"width": 900, "height": 383}, "format": "PNG/JPG", "composition": "宽幅主视觉，主体偏一侧，另一侧保留标题区", "text_content": title, "text_safe_area": "中央70%，距离四边至少8%", "subject_safe_area": "缩略裁切后主体仍完整", "prompt": common_prompt + "，2.35:1宽幅封面", "palette": theme["palette"], "filename": "cover-main.jpg"},
@@ -157,8 +152,8 @@ def main() -> int:
     article["design"]["components"] = package["design"]["components"]
     write_json(output / "article.json", article)
 
-    shell = read_text(SKILL_DIR / "assets" / "preview-shell.html")
-    preview = shell.replace("{{TITLE}}", html.escape(title)).replace("{{STYLE_SUMMARY}}", html.escape(f"{theme['concept']} · {theme['track']} · {' / '.join(theme['palette'])}")).replace("{{ASSET_WARNING}}", html.escape(warning)).replace("{{ARTICLE_HTML}}", fragment)
+    preview = render_preview(fragment, title=title,
+        style_summary=f"{theme['concept']} · {theme['track']} · {' / '.join(theme['palette'])}")
     write_text(output / "preview.html", preview)
     rights = build_report(package_assets)
     write_json(output / "license-report.json", rights)

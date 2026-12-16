@@ -13,11 +13,14 @@ def render_preview(fragment: str, *, title: str, style_summary: str) -> str:
         src for src in parsed.images
         if not src.lower().startswith(("https://mmbiz.qpic.cn/", "https://mmbiz.qlogo.cn/"))
     ]
-    warning = (
-        "图片均为微信CDN地址，可直接复制。"
-        if not risky
-        else f"检测到 {len(risky)} 张本地或非微信CDN图片；导入草稿时将先上传转存，手工复制后必须逐张确认。"
-    )
+    count=len(parsed.images)
+    if not count:
+        warning="正文未检测到图片（0 张）。仅检查正文 img 标签。"
+    else:
+        warning=f"正文共 {count} 张图片，识别到微信 CDN 地址 {count-len(risky)} 张。"
+        if risky:
+            warning += f"需转存 {len(risky)} 张。"
+        warning += "仅检查 img 地址，发布前仍需在微信预览核实。"
     shell = read_text(SKILL_DIR / "assets" / "preview-shell.html")
     return (
         shell.replace("{{TITLE}}", html.escape(title))
