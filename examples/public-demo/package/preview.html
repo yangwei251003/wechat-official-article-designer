@@ -63,7 +63,12 @@
             <button type="button" data-mode="system" aria-pressed="false">系统</button>
           </div>
         </div>
-        <button class="copy" id="copy-button" type="button">复制富文本到公众号</button>
+        <details id="paste-check" style="margin:12px 0;font-size:14px;line-height:1.7">
+<summary>粘贴前后检查</summary><a href="./legacy-sample-tools/#overlay">打开新旧裁切对照</a>
+<p>粘贴前 · 切换窄屏，核对长标题、行内强调、宽表格、引用和图片比例。复制时将校验可见文字。</p>
+<p>粘贴后 · 在公众号手机预览复核换行、段间距与字体颜色。图片需转存，尤其注意多列内容与长链接。此处无法读取实际编辑器。</p>
+</details>
+<button class="copy" id="copy-button" type="button">复制富文本到公众号</button>
       </div>
       <div class="warning" id="asset-warning">正文未检测到图片（0 张）。仅检查正文 img 标签。</div>
       <p class="status" id="copy-status" aria-live="polite"></p>
@@ -118,9 +123,29 @@
     }
     modeButtons.forEach((button) => button.addEventListener('click', () => applyMode(button.dataset.mode)));
 
+    function sameVisibleText(source, html) {
+      // Reconstruct the clipboard fragment outside the article's inherited styles.
+      const mirror = document.createElement('div');
+      mirror.style.cssText = 'position:fixed;left:-200vw;top:0;pointer-events:none';
+      mirror.style.width = Math.max(1, source.clientWidth) + 'px';
+      mirror.setAttribute('aria-hidden', 'true');
+      mirror.inert = true;
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      if (template.content.querySelector('script,iframe,object,embed,style,link')) return false;
+      mirror.append(template.content);
+      document.body.append(mirror);
+      const normalize = text => text.replace(/\s+/g, ' ').trim();
+      try { return normalize(source.innerText) === normalize(mirror.innerText); }
+      finally { mirror.remove(); }
+    }
     async function copyRichText() {
       const html = content.innerHTML;
       const plain = content.innerText;
+      if (!sameVisibleText(content, html)) {
+        status.textContent = '可见文字不一致或包含活动内容，已停止复制。请检查隐藏文字与折叠段落。';
+        return;
+      }
       try {
         if (window.ClipboardItem && navigator.clipboard?.write) {
           await navigator.clipboard.write([new ClipboardItem({
